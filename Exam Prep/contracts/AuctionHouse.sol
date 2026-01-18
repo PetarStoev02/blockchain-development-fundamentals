@@ -2,6 +2,7 @@
 pragma solidity 0.8.25;
 
 import {IERC721} from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
+import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 
 error InvalidPrice();
 error InvalidStartDate();
@@ -19,7 +20,7 @@ error PriceNotPaidToOwner();
 error PriceNotReturnedToBidder();
 error UnsuccessfullWithdraw();
 
-contract AuctionHouse{
+contract AuctionHouse is ReentrancyGuard {
     struct Auction {
         address seller;
         uint256 tokenId;
@@ -112,7 +113,7 @@ contract AuctionHouse{
         emit NFTListed(_tokenId, msg.sender, _lowestPrice, _startDate, _endDate);        
     }
 
-    function placeBid(uint256 _auctionId) external payable {
+    function placeBid(uint256 _auctionId) external payable nonReentrant {
 
         if(_auctionId > auctionsCounter) revert InvalidAuction();
         if( (auctions[_auctionId].highestBidder == address(0) &&  msg.value < auctions[_auctionId].lowestPrice) 
@@ -140,7 +141,7 @@ contract AuctionHouse{
         emit  BidPlaced ( msg.sender, msg.value, block.timestamp);
     }
 
-    function finalizeAuction(uint256 _auctionId) external payable{
+    function finalizeAuction(uint256 _auctionId) external payable nonReentrant {
 
         if(_auctionId > auctionsCounter) revert InvalidAuction();
         if( block.timestamp < auctions[_auctionId].endDate ) revert BidStillActive();
@@ -170,7 +171,7 @@ contract AuctionHouse{
         }
     }
 
-    function withdraw(uint256 _auctionId) external payable{
+    function withdraw(uint256 _auctionId) external payable nonReentrant {
         if(_auctionId > auctionsCounter) revert InvalidAuction();
         if(!auctions[_auctionId].isFinalized) revert BidStillActive();
 

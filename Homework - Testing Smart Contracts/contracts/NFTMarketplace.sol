@@ -23,6 +23,7 @@ error NotAuthorized();
 error CannotCancelAuctionWithBids();
 error NoPendingReturns();
 error FeeTooHigh();
+error ETHTransferFailed();
 
 /**
  * @title NFTMarketplace
@@ -212,8 +213,10 @@ contract NFTMarketplace is ReentrancyGuard {
 
         IERC721(listing.nftContract).transferFrom(listing.seller, msg.sender, listing.tokenId);
 
-        payable(listing.seller).transfer(sellerAmount);
-        payable(owner).transfer(fee);
+        (bool sellerSuccess, ) = payable(listing.seller).call{value: sellerAmount}("");
+        if (!sellerSuccess) revert ETHTransferFailed();
+        (bool feeSuccess, ) = payable(owner).call{value: fee}("");
+        if (!feeSuccess) revert ETHTransferFailed();
 
         emit ListingSold(_listingId, msg.sender, _amount);
     }
@@ -264,7 +267,8 @@ contract NFTMarketplace is ReentrancyGuard {
         if (amount == 0) revert NoPendingReturns();
 
         pendingReturns[msg.sender] = 0;
-        payable(msg.sender).transfer(amount);
+        (bool success, ) = payable(msg.sender).call{value: amount}("");
+        if (!success) revert ETHTransferFailed();
     }
 
     /**

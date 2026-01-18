@@ -1,10 +1,14 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity ^0.8.28;
 
+import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
+
 // Uncomment this line to use console.log
 // import "hardhat/console.sol";
 
-contract Lock {
+error ETHTransferFailed();
+
+contract Lock is ReentrancyGuard {
     uint public unlockTime;
     address payable public owner;
 
@@ -20,7 +24,7 @@ contract Lock {
         owner = payable(msg.sender);
     }
 
-    function withdraw() public {
+    function withdraw() public nonReentrant {
         // Uncomment this line, and the import of "hardhat/console.sol", to print a log in your terminal
         // console.log("Unlock time is %o and block timestamp is %o", unlockTime, block.timestamp);
 
@@ -29,6 +33,7 @@ contract Lock {
 
         emit Withdrawal(address(this).balance, block.timestamp);
 
-        owner.transfer(address(this).balance);
+        (bool success, ) = owner.call{value: address(this).balance}("");
+        if (!success) revert ETHTransferFailed();
     }
 }

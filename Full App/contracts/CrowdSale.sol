@@ -2,6 +2,7 @@
 pragma solidity 0.8.28;
 
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
+import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import {ICustomToken} from "./ICustomToken.sol";
 
 error NotOwner();
@@ -20,7 +21,7 @@ error NoAmountToRefund();
 error SoftCapMet();
 
 
-contract CrowdSale is Ownable{
+contract CrowdSale is Ownable, ReentrancyGuard {
     
     event SaleCreated(uint256 indexed startTime, uint256 indexed endTime, address feeReceiver);
     event TokensSuccessfullyExchanged(address receiver, uint256 tokenAmount);
@@ -67,7 +68,7 @@ contract CrowdSale is Ownable{
         emit SaleCreated(_startTime, _endTime, _feeReceiver);
     }
 
-    function buyTokens(address receiver) public payable{
+    function buyTokens(address receiver) public payable nonReentrant {
         if(block.timestamp <startTime || block.timestamp > endTime || isFinalized) revert InactiveSale();
         if(msg.value == 0) revert InsufficientAmountForTokenExchange();
 
@@ -82,7 +83,7 @@ contract CrowdSale is Ownable{
 
     }
 
-    function finalizeSale() public onlyOwner payable{
+    function finalizeSale() public onlyOwner payable nonReentrant {
         if(block.timestamp < endTime && tokensTotalAmount > tokensSold) revert SaleCannotBeFinalized();
         isFinalized = true;
         
